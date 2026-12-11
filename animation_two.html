@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Christmas Cat</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #050609;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+canvas {
+    width: min(100vw, 360px);
+    height: auto;
+    image-rendering: pixelated;
+    box-shadow: 0 0 30px #151526;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas" width="360" height="640"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let frame = 0;
+let hearts = [];
+
+function rect(x,y,w,h,color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,w,h);
+}
+
+function drawBackground() {
+    rect(0,0,360,640,"#080a12");
+
+    rect(0,0,360,450,"#10121c");
+
+    // Deraza
+    rect(10,70,75,120,"#252b35");
+    rect(16,76,63,108,"#111c2a");
+    rect(45,76,3,108,"#353d48");
+    rect(16,128,63,3,"#353d48");
+
+    // Tokchalar
+    rect(0,210,95,5,"#514438");
+    rect(270,230,90,5,"#514438");
+
+    // Kitoblar
+    rect(15,185,12,25,"#9a493e");
+    rect(29,190,10,20,"#777c4b");
+    rect(42,180,13,30,"#544b80");
+
+    // Pol
+    rect(0,450,360,190,"#17131a");
+    rect(0,455,360,4,"#49332b");
+}
+
+function drawLights() {
+    const colors = ["#ff4444","#ffd65a","#66aaff","#ff77bb"];
+
+    for(let i=0;i<9;i++) {
+        let x = 20+i*40;
+        let y = 35+Math.sin(i)*12;
+
+        rect(x,y,3,18,"#55504a");
+
+        ctx.beginPath();
+        ctx.arc(x+2,y+20,5,0,Math.PI*2);
+        ctx.fillStyle = colors[i%4];
+        ctx.fill();
+
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = colors[i%4];
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+}
+
+// MERRY CHRISTMAS YOZUVI
+function drawTitle() {
+    ctx.save();
+
+    ctx.textAlign = "center";
+    ctx.font = "bold 23px monospace";
+
+    // Yorqin pushti effekt
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#ff75bd";
+
+    ctx.fillStyle = "#ffd6e8";
+    ctx.fillText("ISM", 180, 265);
+
+    // Pastki bezak
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ff75bd";
+    ctx.fillRect(110, 275, 140, 2);
+
+    ctx.restore();
+}
+
+function drawHearts() {
+    if(frame%35===0) {
+        hearts.push({
+            x: 170+Math.random()*40,
+            y: 400,
+            speed: 1+Math.random(),
+            size: 5+Math.random()*5
+        });
+    }
+
+    hearts.forEach((h)=>{
+        h.y-=h.speed;
+        h.x+=Math.sin(frame/15+h.y)*0.5;
+
+        ctx.font = `${h.size*2}px Arial`;
+        ctx.fillStyle = "#ff638f";
+        ctx.fillText("♥",h.x,h.y);
+    });
+
+    hearts = hearts.filter(h=>h.y>100);
+}
+
+function drawBox() {
+    rect(85,440,190,110,"#744326");
+    rect(85,440,190,12,"#a66b3c");
+
+    // Quti bezagi
+    rect(168,440,25,110,"#a82d37");
+    rect(85,480,190,7,"#a82d37");
+
+    // Quti tepasi
+    rect(75,425,210,20,"#9a6138");
+    rect(168,425,25,20,"#c63e46");
+
+    // Lenta
+    rect(150,415,60,10,"#d14b53");
+    rect(155,405,20,12,"#d14b53");
+    rect(185,405,20,12,"#d14b53");
+}
+
+function drawCat() {
+    let bounce = Math.sin(frame/18)*4;
+    let y = 310+bounce;
+
+    // Quloqlar
+    rect(112,y-25,35,45,"#d7d5dc");
+    rect(213,y-25,35,45,"#d7d5dc");
+    rect(122,y-15,15,25,"#ed8caa");
+    rect(223,y-15,15,25,"#ed8caa");
+
+    // Bosh
+    rect(105,y,150,110,"#dedde4");
+    rect(115,y-10,130,120,"#dedde4");
+
+    // Mo'ylov
+    rect(91,y+70,35,3,"#77717e");
+    rect(230,y+70,35,3,"#77717e");
+    rect(95,y+80,30,3,"#77717e");
+    rect(230,y+80,30,3,"#77717e");
+
+    // Ko'zlar
+    let blink = frame%160<9;
+
+    if(blink) {
+        rect(132,y+43,32,5,"#22212a");
+        rect(195,y+43,32,5,"#22212a");
+    } else {
+        rect(128,y+30,40,42,"#171720");
+        rect(193,y+30,40,42,"#171720");
+
+        rect(136,y+35,10,10,"white");
+        rect(201,y+35,10,10,"white");
+
+        rect(149,y+55,8,8,"#777b9b");
+        rect(214,y+55,8,8,"#777b9b");
+    }
+
+    // Burun
+    rect(176,y+73,10,8,"#ed829b");
+
+    // Og'iz
+    rect(180,y+82,3,9,"#51434d");
+    rect(169,y+90,12,3,"#51434d");
+    rect(183,y+90,12,3,"#51434d");
+
+    // Yonoqlar
+    rect(119,y+78,17,9,"#f1a5b2");
+    rect(225,y+78,17,9,"#f1a5b2");
+
+    // Panjalar
+    rect(125,y+110,35,18,"#e0dce5");
+    rect(200,y+110,35,18,"#e0dce5");
+}
+
+function drawScanlines() {
+    for(let y=0;y<640;y+=4) {
+        rect(0,y,360,1,"rgba(0,0,0,0.35)");
+    }
+}
+
+function animate() {
+    frame++;
+
+    drawBackground();
+    drawLights();
+    drawTitle(); // Yangi yozuv
+    drawBox();
+    drawCat();
+    drawHearts();
+    drawScanlines();
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
