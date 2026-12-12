@@ -54,7 +54,7 @@ const melodyNotes = [
     493.88, 587.33, 659.25, 587.33
 ];
 
-function playSoftTone(freq, duration, volume = 0.035, type = "sine") {
+function playSoftTone(freq, duration, volume = 0.08, type = "sine") {
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
 
@@ -81,13 +81,13 @@ function tickMusic() {
     if (stepIndex % 4 === 0) {
         const chord = chords[Math.floor(stepIndex / 4) % chords.length];
         chord.forEach((f, idx) => {
-            playSoftTone(f, 2.3, idx === 0 ? 0.024 : 0.014, "sine");
+            playSoftTone(f, 2.3, idx === 0 ? 0.085 : 0.05, "sine");
         });
     }
 
     const note = melodyNotes[stepIndex % melodyNotes.length];
     if (stepIndex % 2 === 0 || stepIndex % 7 === 0) {
-        playSoftTone(note, 0.95, 0.022, "triangle");
+        playSoftTone(note, 0.95, 0.08, "triangle");
     }
 
     stepIndex++;
