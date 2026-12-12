@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -16,9 +15,12 @@
 body {
     background: #050609;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
+    gap: 12px;
+    font-family: monospace;
 }
 
 canvas {
@@ -27,14 +29,127 @@ canvas {
     image-rendering: pixelated;
     box-shadow: 0 0 30px #151526;
 }
+
+#musicBtn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #35384a;
+    background: #121420;
+    color: #ffd6e8;
+    font-family: monospace;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#musicBtn:hover {
+    border-color: #ff75bd;
+}
+
+#musicBtn.playing {
+    border-color: #ff75bd;
+    background: #221524;
+}
 </style>
 </head>
 
 <body>
 
 <canvas id="canvas" width="360" height="640"></canvas>
+<button id="musicBtn" type="button">♪ Musiqani yoqish</button>
 
 <script>
+// --- MAYIN FON MUSIQASI (Web Audio API) ---
+const musicBtn = document.getElementById("musicBtn");
+let audioCtx = null;
+let musicTimer = null;
+let isPlaying = false;
+let stepIndex = 0;
+
+// Cmaj7 -> Am7 -> Fmaj7 -> G6 uslubidagi yumshoq notalar (Hz)
+const chords = [
+    [261.63, 329.63, 392.00, 493.88],
+    [220.00, 261.63, 329.63, 392.00],
+    [174.61, 220.00, 261.63, 349.23],
+    [196.00, 246.94, 293.66, 329.63]
+];
+
+const melodyNotes = [
+    659.25, 587.33, 523.25, 587.33,
+    440.00, 523.25, 659.25, 587.33,
+    523.25, 440.00, 392.00, 440.00,
+    493.88, 587.33, 659.25, 587.33
+];
+
+function playSoftTone(freq, duration, volume = 0.035, type = "sine") {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Yumshoq kirish va so'nish (chertish/shiqillash bo'lmasligi uchun)
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+}
+
+function tickMusic() {
+    if (!isPlaying || !audioCtx) return;
+
+    // Har 4 qadamda mayin akkord
+    if (stepIndex % 4 === 0) {
+        const chord = chords[Math.floor(stepIndex / 4) % chords.length];
+        chord.forEach((f, idx) => {
+            playSoftTone(f, 2.3, idx === 0 ? 0.024 : 0.014, "sine");
+        });
+    }
+
+    // Mayin yuqori ohang (music box / triangle)
+    const note = melodyNotes[stepIndex % melodyNotes.length];
+    if (stepIndex % 2 === 0 || stepIndex % 7 === 0) {
+        playSoftTone(note, 0.95, 0.022, "triangle");
+    }
+
+    stepIndex++;
+}
+
+async function toggleMusic() {
+    if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+    }
+
+    if (!isPlaying) {
+        isPlaying = true;
+        musicBtn.textContent = "♫ Musiqa: Yonib turibdi (O'chirish)";
+        musicBtn.classList.add("playing");
+        tickMusic();
+        musicTimer = setInterval(tickMusic, 550);
+    } else {
+        isPlaying = false;
+        clearInterval(musicTimer);
+        musicTimer = null;
+        musicBtn.textContent = "♪ Musiqani yoqish";
+        musicBtn.classList.remove("playing");
+    }
+}
+
+musicBtn.addEventListener("click", toggleMusic);
+
+// --- ANIMATSIYA KODI ---
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
@@ -91,145 +206,3 @@ function drawLights() {
         ctx.shadowBlur = 0;
     }
 }
-
-// MERRY CHRISTMAS YOZUVI
-function drawTitle() {
-    ctx.save();
-
-    ctx.textAlign = "center";
-    ctx.font = "bold 23px monospace";
-
-    // Yorqin pushti effekt
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = "#ff75bd";
-
-    ctx.fillStyle = "#ffd6e8";
-    ctx.fillText("Mubina", 180, 265);
-
-    // Pastki bezak
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ff75bd";
-    ctx.fillRect(110, 275, 140, 2);
-
-    ctx.restore();
-}
-
-function drawHearts() {
-    if(frame%35===0) {
-        hearts.push({
-            x: 170+Math.random()*40,
-            y: 400,
-            speed: 1+Math.random(),
-            size: 5+Math.random()*5
-        });
-    }
-
-    hearts.forEach((h)=>{
-        h.y-=h.speed;
-        h.x+=Math.sin(frame/15+h.y)*0.5;
-
-        ctx.font = `${h.size*2}px Arial`;
-        ctx.fillStyle = "#ff638f";
-        ctx.fillText("♥",h.x,h.y);
-    });
-
-    hearts = hearts.filter(h=>h.y>100);
-}
-
-function drawBox() {
-    rect(85,440,190,110,"#744326");
-    rect(85,440,190,12,"#a66b3c");
-
-    // Quti bezagi
-    rect(168,440,25,110,"#a82d37");
-    rect(85,480,190,7,"#a82d37");
-
-    // Quti tepasi
-    rect(75,425,210,20,"#9a6138");
-    rect(168,425,25,20,"#c63e46");
-
-    // Lenta
-    rect(150,415,60,10,"#d14b53");
-    rect(155,405,20,12,"#d14b53");
-    rect(185,405,20,12,"#d14b53");
-}
-
-function drawCat() {
-    let bounce = Math.sin(frame/18)*4;
-    let y = 310+bounce;
-
-    // Quloqlar
-    rect(112,y-25,35,45,"#d7d5dc");
-    rect(213,y-25,35,45,"#d7d5dc");
-    rect(122,y-15,15,25,"#ed8caa");
-    rect(223,y-15,15,25,"#ed8caa");
-
-    // Bosh
-    rect(105,y,150,110,"#dedde4");
-    rect(115,y-10,130,120,"#dedde4");
-
-    // Mo'ylov
-    rect(91,y+70,35,3,"#77717e");
-    rect(230,y+70,35,3,"#77717e");
-    rect(95,y+80,30,3,"#77717e");
-    rect(230,y+80,30,3,"#77717e");
-
-    // Ko'zlar
-    let blink = frame%160<9;
-
-    if(blink) {
-        rect(132,y+43,32,5,"#22212a");
-        rect(195,y+43,32,5,"#22212a");
-    } else {
-        rect(128,y+30,40,42,"#171720");
-        rect(193,y+30,40,42,"#171720");
-
-        rect(136,y+35,10,10,"white");
-        rect(201,y+35,10,10,"white");
-
-        rect(149,y+55,8,8,"#777b9b");
-        rect(214,y+55,8,8,"#777b9b");
-    }
-
-    // Burun
-    rect(176,y+73,10,8,"#ed829b");
-
-    // Og'iz
-    rect(180,y+82,3,9,"#51434d");
-    rect(169,y+90,12,3,"#51434d");
-    rect(183,y+90,12,3,"#51434d");
-
-    // Yonoqlar
-    rect(119,y+78,17,9,"#f1a5b2");
-    rect(225,y+78,17,9,"#f1a5b2");
-
-    // Panjalar
-    rect(125,y+110,35,18,"#e0dce5");
-    rect(200,y+110,35,18,"#e0dce5");
-}
-
-function drawScanlines() {
-    for(let y=0;y<640;y+=4) {
-        rect(0,y,360,1,"rgba(0,0,0,0.35)");
-    }
-}
-
-function animate() {
-    frame++;
-
-    drawBackground();
-    drawLights();
-    drawTitle(); // Yangi yozuv
-    drawBox();
-    drawCat();
-    drawHearts();
-    drawScanlines();
-
-    requestAnimationFrame(animate);
-}
-
-animate();
-</script>
-
-</body>
-</html>
